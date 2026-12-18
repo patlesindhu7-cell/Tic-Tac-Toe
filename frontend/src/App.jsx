@@ -36,6 +36,14 @@ function readScore() {
   return { ...EMPTY_SCORE };
 }
 
+function readTheme() {
+  try {
+    return localStorage.getItem("neon-grid-theme") === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
 function getRoundStatus(game) {
   if (game.status === "in_progress") return "in_progress";
   if (game.status === "draw") return "draw";
@@ -45,6 +53,7 @@ function getRoundStatus(game) {
 export default function App() {
   const [game, setGame] = useState(null);
   const [score, setScore] = useState(readScore);
+  const [theme, setTheme] = useState(readTheme);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const countedGame = useRef(null);
@@ -85,6 +94,15 @@ export default function App() {
     }
   }, [score]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("neon-grid-theme", theme);
+    } catch (storageError) {
+      console.error("Could not save theme preference.", storageError);
+    }
+  }, [theme]);
+
   const playMove = async (index) => {
     if (!game || loading) return;
     setLoading(true);
@@ -115,7 +133,7 @@ export default function App() {
   const isFinished = game?.status !== "in_progress";
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-theme={theme}>
       <div className="ambient ambient-purple" />
       <div className="ambient ambient-cyan" />
       <header className="topbar">
@@ -123,7 +141,20 @@ export default function App() {
           <span className="brand-icon"><i /><i /><i /><i /></span>
           <span>NEON<span className="brand-light">GRID</span></span>
         </a>
-        <div className="topbar-tag"><span /> SINGLE PLAYER</div>
+        <div className="topbar-actions">
+          <div className="topbar-tag"><span /> SINGLE PLAYER</div>
+          <button
+            className="theme-toggle"
+            type="button"
+            onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            aria-pressed={theme === "light"}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            <span aria-hidden="true">{theme === "dark" ? "☼" : "☾"}</span>
+            <span className="theme-toggle-label">{theme === "dark" ? "LIGHT" : "DARK"}</span>
+          </button>
+        </div>
       </header>
 
       <section className="game-layout">
